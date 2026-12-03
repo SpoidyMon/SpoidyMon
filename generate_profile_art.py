@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Generates self-hosted profile SVGs (stdlib only, no pip install needed):
-   assets/contrib-eraser.svg  - contribution heatmap with an animated eraser rubbing out the commits
-   assets/stats.svg           - total repos, stars, contributions, current + longest streak
-   assets/commit-graph.svg    - 30-day commit graph
-Usage: python scripts/generate_profile_art.py SpoidyMon [--demo]
-Real data needs GITHUB_TOKEN in the environment (the Action provides it)."""
+   contrib-eraser.svg  - contribution heatmap with an animated eraser rubbing out the commits
+   stats.svg           - total repos, stars, contributions, current + longest streak
+   commit-graph.svg    - 30-day commit graph
+Usage: python generate_profile_art.py SpoidyMon [--demo] [--require-token]
+Real data needs GITHUB_TOKEN (or GH_TOKEN) in the environment (the Action provides it)."""
 import os, sys, json, random, html, datetime as dt, urllib.request
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 USER = args[0] if args else "SpoidyMon"
-TOKEN = os.environ.get("GITHUB_TOKEN")
-DEMO = "--demo" in sys.argv or not TOKEN
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+TOKEN = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
+FORCE_DEMO = "--demo" in sys.argv
+REQUIRE_TOKEN = "--require-token" in sys.argv or os.environ.get("CI") == "true"
+if REQUIRE_TOKEN and not FORCE_DEMO and not TOKEN:
+    raise SystemExit("GITHUB_TOKEN (or GH_TOKEN) is required to generate live profile stats.")
+DEMO = FORCE_DEMO or not TOKEN
+OUT = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT, exist_ok=True)
 
 W = 860
@@ -62,6 +66,8 @@ def real_data():
     after, stars, repos, weeks, total = None, 0, 0, None, 0
     while True:
         u = gql(Q, {"login": USER, "after": after})["user"]
+        if u is None:
+            raise SystemExit(f"GitHub user not found: {USER}")
         if weeks is None:
             cal = u["contributionsCollection"]["contributionCalendar"]
             total = cal["totalContributions"]
@@ -173,7 +179,7 @@ def commit_graph():
     H, L, R, Tp, B = 270, 56, 30, 70, 44
     ph = H - Tp - B; pw = W - L - R
     mx = max(5, max(d["count"] for d in last)); mx = ((mx + 3) // 4) * 4
-    pts = [(L + i * pw / (n - 1), Tp + ph - d["count"] / mx * ph) for i, d in enumerate(last)]
+    pts = [(L + i * pw / max(1, n - 1), Tp + ph - d["count"] / mx * ph) for i, d in enumerate(last)]
     path = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
     for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
         m = (xb - xa) / 2; path += f" C{xa+m:.1f},{ya:.1f} {xb-m:.1f},{yb:.1f} {xb:.1f},{yb:.1f}"
