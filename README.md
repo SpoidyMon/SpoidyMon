@@ -49,7 +49,7 @@
 
 <!-- Data & AI -->
 <p>
-  <img src="https://skillicons.dev/icons?i=pandas,sklearn,opencv&perline=8" alt="Data and AI" />
+  <img src="https://skillicons.dev/icons?i=sklearn,opencv&perline=8" alt="Data and AI" />
 </p>
 
 <!-- Tools -->

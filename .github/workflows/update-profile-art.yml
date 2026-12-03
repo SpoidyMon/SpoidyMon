@@ -2,8 +2,8 @@ name: Update Profile Art
 
 on:
   schedule:
-    # Run once every day at 00:15 UTC
-    - cron: "15 0 * * *"
+    # Run every hour at minute 15
+    - cron: "15 * * * *"
   workflow_dispatch:
   push:
     branches:
